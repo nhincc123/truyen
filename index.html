@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Bản Đồ Thế Giới — Sơ Đồ Tư Duy Viết Truyện</title>
+  <meta name="description" content="Ứng dụng xây dựng bản đồ thế giới, đại lục Đông Tây Nam Bắc, tông môn, nhánh phái và dòng thời gian dành cho viết truyện.">
+  <meta name="theme-color" content="#161412" id="metaThemeColor">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bản Đồ Truyện">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #161412;
+      --bg-grid: rgba(212, 163, 89, 0.06);
+      --surface: #211e1a;
+      --surface-2: #2b2722;
+      --surface-glass: rgba(30, 27, 23, 0.88);
+      --border: rgba(212, 163, 89, 0.22);
+      --border-strong: rgba(212, 163, 89, 0.45);
+      --text: #f3ece0;
+      --text-muted: #b0a38f;
+      --accent: #d4a359;
+      --accent-soft: rgba(212, 163, 89, 0.16);
+      --danger: #e06c65;
+      --success: #7eb88c;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --ring-stroke: rgba(212, 163, 89, 0.16);
+      --compass-text: rgba(212, 163, 89, 0.55);
+      --node-bg: #24201b;
+      --node-region-bg: rgba(42, 35, 27, 0.92);
+      --edge-parent: rgba(212, 163, 89, 0.42);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: "Noto Serif", Georgia, "Times New Roman", serif;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body.theme-parchment {
+      --bg: #f3ead8;
+      --bg-grid: rgba(112, 82, 42, 0.09);
+      --surface: #faf4e8;
+      --surface-2: #ede2cc;
+      --surface-glass: rgba(250, 244, 232, 0.92);
+      --border: rgba(120, 88, 46, 0.24);
+      --border-strong: rgba(120, 88, 46, 0.5);
+      --text: #2c2216;
+      --text-muted: #6e5c43;
+      --accent: #9a6522;
+      --accent-soft: rgba(154, 101, 34, 0.13);
+      --danger: #b83b32;
+      --success: #3e7a4d;
+      --shadow: 0 8px 24px rgba(58, 40, 16, 0.16);
+      --ring-stroke: rgba(120, 88, 46, 0.18);
+      --compass-text: rgba(120, 88, 46, 0.65);
+      --node-bg: #fffaf0;
+      --node-region-bg: rgba(244, 233, 210, 0.95);
+      --edge-parent: rgba(138, 96, 42, 0.45);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      user-select: none;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: calc(8px + var(--safe-top)) 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      z-index: 40;
+    }
+    .brand-group {
+      display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+    }
+    .world-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .world-btn:hover { border-color: var(--accent); }
+    .world-btn svg { flex-shrink: 0; color: var(--accent); }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-width: 34px; height: 34px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px; font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    .icon-btn:active { transform: scale(0.96); }
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #161412;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    body.theme-parchment .btn-primary { color: #fffaf0; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-danger {
+      background: rgba(224, 108, 101, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+    .hide-mobile { display: inline; }
+    @media (max-width: 640px) {
+      .hide-mobile { display: none; }
+      .icon-btn { min-width: 34px; padding: 0 6px; }
+    }
+
+    /* Map Viewport */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(var(--bg-grid) 1.2px, transparent 1.2px);
+      background-size: 28px 28px;
+    }
+    #viewport.grabbing { cursor: grabbing; }
+    #viewport.linking { cursor: crosshair; }
+
+    #world-stage {
+      position: absolute;
+      left: 0; top: 0;
+      width: 2400px; height: 2400px;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    /* SVG Layer for Rings, Compass Axes, Edges */
+    #map-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      overflow: visible;
+    }
+    .compass-ring {
+      fill: none;
+      stroke: var(--ring-stroke);
+      stroke-width: 1.5;
+      stroke-dasharray: 6 8;
+    }
+    .compass-axis {
+      stroke: var(--ring-stroke);
+      stroke-width: 1.5;
+    }
+    .compass-label {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 22px;
+      letter-spacing: 0.16em;
+      fill: var(--compass-text);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .edge-parent {
+      fill: none;
+      stroke: var(--edge-parent);
+      stroke-width: 2;
+    }
+    .edge-rel {
+      fill: none;
+      stroke-width: 2.2;
+      stroke-dasharray: 7 5;
+      pointer-events: stroke;
+      cursor: pointer;
+    }
+    .edge-label-bg {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+    .edge-label-text {
+      font-size: 11px;
+      font-weight: 600;
+      fill: var(--text);
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+
+    /* Map Nodes */
+    #nodes-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+    }
+    .map-node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: var(--node-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      min-width: 120px;
+      max-width: 210px;
+      box-shadow: var(--shadow);
+      cursor: move;
+      touch-action: none;
+      transition: box-shadow 0.15s, border-color 0.15s, opacity 0.2s;
+      z-index: 5;
+    }
+    .map-node:hover {
+      border-color: var(--accent);
+      z-index: 10;
+    }
+    .map-node.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow);
+      z-index: 15;
+    }
+    .map-node.dimmed {
+      opacity: 0.28;
+    }
+    .map-node.type-region {
+      background: var(--node-region-bg);
+      border-width: 2px;
+      border-radius: 18px;
+      padding: 12px 16px;
+      min-width: 170px;
+      max-width: 240px;
+      z-index: 3;
+    }
+    .map-node.type-region .node-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .map-node.type-branch {
+      min-width: 105px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .node-accent-bar {
+      position: absolute;
+      top: 0; left: 10px; right: 10px;
+      height: 3px;
+      border-radius: 0 0 4px 4px;
+    }
+    .node-header {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .node-icon {
+      font-size: 15px; line-height: 1; flex-shrink: 0;
+    }
+    .node-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      line-height: 1.25;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .node-meta {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .node-chip {
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .node-add-btn {
+      position: absolute;
+      right: -10px;
+      bottom: -10px;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent);
+      background: var(--surface);
+      color: var(--accent);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      opacity: 0.92;
+      padding: 0;
+    }
+    .node-add-btn:hover { background: var(--accent); color: #161412; }
+
+    /* Linking Mode Banner */
+    .link-banner {
+      position: fixed;
+      top: calc(58px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: #161412;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 45;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+    }
+    .link-banner.show { display: inline-flex; }
+    .link-banner button {
+      background: rgba(0,0,0,0.18);
+      border: none;
+      color: inherit;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Floating Map Controls (Bottom Right) */
+    .map-controls {
+      position: fixed;
+      right: 12px;
+      bottom: calc(68px + var(--safe-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 30;
+      transition: bottom 0.25s ease;
+    }
+    body.timeline-open .map-controls {
+      bottom: calc(210px + var(--safe-bottom));
+    }
+    .fab-mini {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .fab-mini:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Compass Quick Jump (Top Left under bar) */
+    .compass-bar {
+      position: fixed;
+      left: 12px;
+      top: calc(58px + var(--safe-top));
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      z-index: 30;
+      max-width: calc(100vw - 24px);
+    }
+    .dir-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dir-pill:hover, .dir-pill.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Timeline Dock (Bottom) */
+    .timeline-dock {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom);
+      z-index: 35;
+      transition: transform 0.25s ease;
+    }
+    .timeline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .tl-title-group {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+    .tl-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tl-current {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timeline-body {
+      display: none;
+      padding: 0 12px 12px;
+      border-top: 1px solid var(--border);
+    }
+    body.timeline-open .timeline-body { display: block; }
+    .tl-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 10px 0 4px;
+      scroll-snap-type: x proximity;
+    }
+    .tl-scroll::-webkit-scrollbar { height: 5px; }
+    .tl-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+    .tl-card {
+      flex: 0 0 215px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      scroll-snap-align: start;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s;
+    }
+    .tl-card:hover, .tl-card.active { border-color: var(--accent); }
+    .tl-card-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .tl-year {
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); padding: 1px 6px; border-radius: 6px;
+    }
+    .tl-card-title { font-weight: 700; font-size: 12.5px; color: var(--text); }
+    .tl-card-desc {
+      font-size: 11.5px; color: var(--text-muted);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tl-card-meta { font-size: 10.5px; color: var(--text-muted); margin-top: auto; }
+    .tl-scrubber-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 6px;
+      font-size: 11.5px; color: var(--text-muted);
+    }
+    .tl-scrubber-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+    /* Inspector Drawer (Side on Desktop, Sheet on Mobile) */
+    .inspector {
+      position: fixed;
+      top: calc(52px + var(--safe-top));
+      right: 0;
+      bottom: 0;
+      width: 360px;
+      max-width: 100vw;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: var(--safe-bottom);
+    }
+    .inspector.open { transform: translateX(0); }
+    @media (max-width: 640px) {
+      .inspector {
+        top: auto; left: 0; right: 0;
+        width: 100%;
+        height: 78vh;
+        border-left: none;
+        border-top: 1px solid var(--border-strong);
+        border-radius: 18px 18px 0 0;
+        transform: translateY(105%);
+      }
+      .inspector.open { transform: translateY(0); }
+    }
+    .inspector-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .inspector-header h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--text);
+    }
+    .inspector-body {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      user-select: text;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent);
+    }
+    .field textarea { resize: vertical; min-height: 74px; line-height: 1.45; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch.active { border-color: var(--text); transform: scale(1.1); }
+    .inspector-actions {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .child-list, .rel-list {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .mini-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      border-radius: 9px;
+      font-size: 12.5px;
+    }
+    .mini-item button {
+      background: transparent; border: none; color: var(--text-muted);
+      cursor: pointer; font-size: 12px; padding: 2px 5px;
+    }
+    .mini-item button:hover { color: var(--accent); }
+    .mini-item .del-x:hover { color: var(--danger); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      user-select: text;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h3 { margin: 0; font-family: var(--font-serif); font-size: 16px; }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(60px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .hidden-input { display: none; }
+    .section-divider {
+      font-size: 11px; font-weight: 700; color: var(--accent);
+      text-transform: uppercase; letter-spacing: 0.06em;
+      padding-top: 6px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .search-result {
+      padding: 8px 10px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .search-result:hover { border-color: var(--accent); }
+    .muted-small { font-size: 11.5px; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <button class="world-btn" id="btnWorldMenu" title="Quản lý thế giới">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+        </svg>
+        <span id="activeWorldName">Lâm Ma Giới</span>
+      </button>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnSearch" title="Tìm kiếm tông môn, đại lục, nhân vật">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span class="hide-mobile">Tìm</span>
+      </button>
+      <button class="icon-btn btn-primary" id="btnAddNode" title="Thêm đại lục / tông môn mới">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="hide-mobile">Thêm</span>
+      </button>
+      <button class="icon-btn" id="btnAutoLayout" title="Sắp xếp lại theo hướng Đông Tây Nam Bắc">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      </button>
+      <button class="icon-btn" id="btnTheme" title="Đổi giao diện Đêm / Giấy Dó">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button class="icon-btn" id="btnDataMenu" title="Sao lưu / Xuất nhập JSON">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Direction Quick Jump -->
+  <nav class="compass-bar" id="compassBar"></nav>
+
+  <!-- Link Mode Banner -->
+  <div class="link-banner" id="linkBanner">
+    <span id="linkBannerText">Chọn 1 node đích để tạo liên kết</span>
+    <button id="btnCancelLink" type="button">Hủy</button>
+  </div>
+
+  <!-- Interactive Map Viewport -->
+  <main id="viewport">
+    <div id="world-stage">
+      <svg id="map-svg" viewBox="0 0 2400 2400"></svg>
+      <div id="nodes-layer"></div>
+    </div>
+  </main>
+
+  <!-- Zoom / Fit Controls -->
+  <div class="map-controls">
+    <button class="fab-mini" id="btnZoomIn" title="Phóng to">+</button>
+    <button class="fab-mini" id="btnZoomOut" title="Thu nhỏ">−</button>
+    <button class="fab-mini" id="btnFitMap" title="Căn giữa bản đồ">⌖</button>
+  </div>
+
+  <!-- Bottom Timeline Dock -->
+  <section class="timeline-dock" id="timelineDock">
+    <div class="timeline-header" id="timelineToggle">
+      <div class="tl-title-group">
+        <span class="tl-badge" id="tlEraBadge">Thời gian</span>
+        <span class="tl-current" id="tlCurrentText">Bấm để mở dòng thời gian</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn" id="btnAddEvent" type="button" style="height:28px;min-width:28px;font-size:11.5px;">+ Sự kiện</button>
+        <span id="tlChevron" style="color:var(--text-muted);font-size:12px;">▲</span>
+      </div>
+    </div>
+    <div class="timeline-body">
+      <div class="tl-scrubber-row">
+        <span>Niên đại:</span>
+        <input type="text" id="worldEraInput" placeholder="VD: Lâm Ma Lịch" style="width:130px;padding:3px 7px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:11.5px;">
+        <span id="tlCountLabel" style="margin-left:auto;white-space:nowrap;">0 mốc</span>
+      </div>
+      <div class="tl-scroll" id="timelineList"></div>
+    </div>
+  </section>
+
+  <!-- Node Inspector -->
+  <aside class="inspector" id="inspector">
+    <div class="inspector-header">
+      <h3 id="inspectorTitle">Chỉnh sửa</h3>
+      <button class="icon-btn" id="btnCloseInspector" type="button" title="Đóng">✕</button>
+    </div>
+    <div class="inspector-body" id="inspectorBody"></div>
+    <div class="inspector-actions" id="inspectorActions"></div>
+  </aside>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="icon-btn" id="btnCloseModal" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <input type="file" id="importFileInput" class="hidden-input" accept="application/json,.json">
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'worldmap_atlas_v1';
+      const STAGE_SIZE = 2400;
+      const CENTER = STAGE_SIZE / 2;
+
+      const PALETTE = [
+        '#d4a359', '#c46d5e', '#78909c', '#7eb88c',
+        '#9f7aea', '#e08e45', '#5ba4cf', '#d46a92'
+      ];
+
+      const NODE_TYPES = {
+        region: { label: 'Đại lục / Khu vực', icon: '🗺️' },
+        sect: { label: 'Tông môn / Thế lực', icon: '🏯' },
+        branch: { label: 'Phái / Phong / Nhánh', icon: '⛩️' },
+        city: { label: 'Thành trì / Thị trấn', icon: '🏛️' },
+        place: { label: 'Địa danh / Bí cảnh', icon: '⛰️' }
+      };
+
+      const DIRECTIONS = {
+        N: { label: 'Bắc', dx: 0, dy: -520 },
+        E: { label: 'Đông', dx: 540, dy: 0 },
+        S: { label: 'Nam', dx: 0, dy: 520 },
+        W: { label: 'Tây', dx: -540, dy: 0 },
+        C: { label: 'Trung tâm', dx: 0, dy: 0 }
+      };
+
+      const REL_STYLES = {
+        ally: { label: 'Đồng minh', color: '#7eb88c' },
+        enemy: { label: 'Đối địch', color: '#e06c65' },
+        neutral: { label: 'Trung lập', color: '#d4a359' },
+        route: { label: 'Tuyến đường', color: '#5ba4cf' }
+      };
+
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 9);
+      }
+
+      function createDefaultLamMaGioi() {
+        return {
+          id: 'world_lmmg',
+          name: 'Lâm Ma Giới',
+          era: 'Lâm Ma Lịch',
+          compassLabels: { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' },
+          nodes: [
+            {
+              id: 'reg_c', parentId: null, type: 'region', dir: 'C',
+              name: 'Trung Tâm Vạn Bảo', color: '#d4a359', icon: '⚖️',
+              x: 1200, y: 1200,
+              leaders: 'Trung lập — Cấm chiến',
+              notes: 'Thành Vạn Bảo ở trung tâm, xung quanh là vành đai tài nguyên tranh chấp giữa các thế lực.'
+            },
+            {
+              id: 'city_vanbao', parentId: 'reg_c', type: 'city', dir: 'C',
+              name: 'Thành Vạn Bảo', color: '#d4a359', icon: '🏛️',
+              x: 1200, y: 1055,
+              leaders: 'Các thương hội trung lập',
+              notes: 'Cấm động thủ. Đấu giá lớn 10 năm/lần.'
+            },
+            {
+              id: 'reg_n', parentId: null, type: 'region', dir: 'N',
+              name: 'Ma Vực (Bắc)', color: '#c46d5e', icon: '🌑',
+              x: 1200, y: 650,
+              leaders: 'Ma Tông độc tôn',
+              notes: 'Khu vực phương Bắc, hệ thống phân bậc phức tạp và chặt chẽ.'
+            },
+            {
+              id: 'sect_matong', parentId: 'reg_n', type: 'sect', dir: 'N',
+              name: 'Ma Tông', color: '#c46d5e', icon: '🏯',
+              x: 1200, y: 500,
+              leaders: 'Dạ Vãn Thanh, Diệp Nhất',
+              notes: 'Áp đảo đại lục phương Bắc. Cấp bậc: Tông chủ → Đại trưởng lão → Thiếu tông chủ / Thánh tử – Thánh nữ → Trưởng môn các phái → Nội môn → Ngoại môn.'
+            },
+            {
+              id: 'reg_w', parentId: null, type: 'region', dir: 'W',
+              name: 'Đại Lục Tây (Đại Lâm)', color: '#7eb88c', icon: '🌲',
+              x: 640, y: 1200,
+              leaders: 'Rừng nguyên sinh giáp Ma Vực',
+              notes: 'Nơi bắt đầu Hồi I (sinh tồn). Có thể bấm nút + ở góc để tự thêm tông môn X, Y, Z trong Đại Lục Tây.'
+            },
+            {
+              id: 'place_vanmong', parentId: 'reg_w', type: 'place', dir: 'W',
+              name: 'Vân Mộng Sương Cốc', color: '#7eb88c', icon: '🌫️',
+              x: 380, y: 1090,
+              leaders: 'Ẩn tộc Thanh Khâu (Đồ Sơn Kính, Đồ Sơn Yến)',
+              notes: 'Sâu trong Đại Lâm, nơi ẩn tu và học Tàng Hồ Quyết ở Hồi II.'
+            },
+            {
+              id: 'reg_s', parentId: null, type: 'region', dir: 'S',
+              name: 'Chính Đạo (Nam)', color: '#5ba4cf', icon: '⚔️',
+              x: 1200, y: 1740,
+              leaders: 'Thế kiềng 3 chân',
+              notes: '3 năm tổ chức tỉ thí 1 lần để phân phát tài nguyên ở vành đai rìa quanh Trung tâm.'
+            },
+            {
+              id: 'sect_thanhvan', parentId: 'reg_s', type: 'sect', dir: 'S',
+              name: 'Thanh Vân Kiếm Tông', color: '#5ba4cf', icon: '🗡️',
+              x: 980, y: 1875,
+              leaders: 'Bạch Thanh Sương, Thẩm Thanh Hà, Lục Tiểu Diệp',
+              notes: 'Một trong 3 trụ cột chính đạo phía Nam.'
+            },
+            {
+              id: 'sect_luuvan', parentId: 'reg_s', type: 'sect', dir: 'S',
+              name: 'Lưu Vân Thiên', color: '#5ba4cf', icon: '☁️',
+              x: 1240, y: 1925,
+              leaders: 'Tư Giao',
+              notes: 'Đồng minh trong thế kiềng 3 chân Chính đạo.'
+            },
+            {
+              id: 'city_lacvan', parentId: 'reg_s', type: 'city', dir: 'S',
+              name: 'Trấn Lạc Vân', color: '#e08e45', icon: '🏮',
+              x: 1455, y: 1835,
+              leaders: 'Quán trọ Bình An',
+              notes: 'Đích đến Hồi III (đường vạn dặm tới trấn Lạc Vân).'
+            },
+            {
+              id: 'reg_e', parentId: null, type: 'region', dir: 'E',
+              name: 'Đại Lục Đông', color: '#9f7aea', icon: '🪷',
+              x: 1760, y: 1200,
+              leaders: 'Trận Tịnh Thổ',
+              notes: 'Khu vực phía Đông.'
+            },
+            {
+              id: 'sect_methien', parentId: 'reg_e', type: 'sect', dir: 'E',
+              name: 'Mê Thiên Tự', color: '#9f7aea', icon: '⛩️',
+              x: 2020, y: 1200,
+              leaders: '',
+              notes: 'Nơi đặt trận Tịnh Thổ.'
+            }
+          ],
+          edges: [
+            { id: 'ed_1', from: 'sect_thanhvan', to: 'sect_luuvan', type: 'ally', label: 'Kiềng 3 chân' },
+            { id: 'ed_2', from: 'sect_matong', to: 'sect_thanhvan', type: 'enemy', label: 'Chính – Ma' },
+            { id: 'ed_3', from: 'place_vanmong', to: 'city_lacvan', type: 'route', label: 'Đường Hồi III' }
+          ],
+          events: [
+            {
+              id: 'ev_1', year: 'Hồi I · Phần 1–8', title: 'Sinh tồn ở Đại Lâm',
+              nodeId: 'reg_w', desc: 'Khởi đầu tại rừng nguyên sinh Đại Lâm phía Tây, gặp đại nữ nhân ẩn mình.'
+            },
+            {
+              id: 'ev_2', year: 'Hồi II · Phần 9–18', title: 'Về Thanh Khâu học Tàng Hồ Quyết',
+              nodeId: 'place_vanmong', desc: 'Sâu trong Vân Mộng Sương Cốc thuộc Đại Lục Tây.'
+            },
+            {
+              id: 'ev_3', year: 'Hồi III · Phần 19–26', title: 'Vạn dặm tới Trấn Lạc Vân',
+              nodeId: 'city_lacvan', desc: 'Hành trình từ phía Tây sang Chính đạo phương Nam.'
+            },
+            {
+              id: 'ev_4', year: 'Định kỳ · 3 năm/lần', title: 'Đại Hội Tỉ Thí Chính Đạo',
+              nodeId: 'reg_s', desc: 'Phân phát tài nguyên vành đai rìa quanh Thành Vạn Bảo.'
+            },
+            {
+              id: 'ev_5', year: 'Định kỳ · 10 năm/lần', title: 'Đấu Giá Thành Vạn Bảo',
+              nodeId: 'city_vanbao', desc: 'Phiên đấu giá trung lập lớn nhất toàn giới.'
+            }
+          ]
+        };
+      }
+
+      function createBlankWorld(name) {
+        return {
+          id: uid('world'),
+          name: name || 'Thế Giới Mới',
+          era: 'Niên Đại 1',
+          compassLabels: { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' },
+          nodes: [
+            { id: uid('reg'), parentId: null, type: 'region', dir: 'C', name: 'Trung Tâm', color: '#d4a359', icon: '🗺️', x: 1200, y: 1200, leaders: '', notes: 'Khu vực trung tâm bản đồ.' },
+            { id: uid('reg'), parentId: null, type: 'region', dir: 'N', name: 'Đại Lục Bắc', color: '#c46d5e', icon: '🏔️', x: 1200, y: 650, leaders: '', notes: '' },
+            { id: uid('reg'), parentId: null, type: 'region', dir: 'E', name: 'Đại Lục Đông', color: '#9f7aea', icon: '🌅', x: 1750, y: 1200, leaders: '', notes: '' },
+            { id: uid('reg'), parentId: null, type: 'region', dir: 'S', name: 'Đại Lục Nam', color: '#5ba4cf', icon: '🌊', x: 1200, y: 1750, leaders: '', notes: '' },
+            { id: uid('reg'), parentId: null, type: 'region', dir: 'W', name: 'Đại Lục Tây', color: '#7eb88c', icon: '🌲', x: 650, y: 1200, leaders: '', notes: '' }
+          ],
+          edges: [],
+          events: []
+        };
+      }
+
+      let state = {
+        worlds: [],
+        activeWorldId: null,
+        theme: 'dark',
+        selectedNodeId: null,
+        linkingFromId: null,
+        activeDirFilter: 'ALL',
+        activeEventId: null
+      };
+
+      // Viewport camera
+      let cam = { x: 0, y: 0, scale: 0.72 };
+      let isPanning = false;
+      let panStart = { x: 0, y: 0, camX: 0, camY: 0 };
+      let dragNode = null;
+      let dragMoved = false;
+      let pinchDist = null;
+
+      // DOM refs
+      const viewport = document.getElementById('viewport');
+      const stage = document.getElementById('world-stage');
+      const svgLayer = document.getElementById('map-svg');
+      const nodesLayer = document.getElementById('nodes-layer');
+      const compassBar = document.getElementById('compassBar');
+      const inspector = document.getElementById('inspector');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorBody = document.getElementById('inspectorBody');
+      const inspectorActions = document.getElementById('inspectorActions');
+      const modalBackdrop = document.getElementById('modalBackdrop');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalFooter = document.getElementById('modalFooter');
+      const toastEl = document.getElementById('toast');
+      const linkBanner = document.getElementById('linkBanner');
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.worlds) && parsed.worlds.length > 0) {
+              state.worlds = parsed.worlds;
+              state.activeWorldId = parsed.activeWorldId || parsed.worlds[0].id;
+              state.theme = parsed.theme || 'dark';
+              return;
+            }
+          }
+        } catch (e) {}
+        const w = createDefaultLamMaGioi();
+        state.worlds = [w];
+        state.activeWorldId = w.id;
+        state.theme = 'dark';
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            worlds: state.worlds,
+            activeWorldId: state.activeWorldId,
+            theme: state.theme
+          }));
+        } catch (e) {}
+      }
+
+      function getWorld() {
+        return state.worlds.find(w => w.id === state.activeWorldId) || state.worlds[0];
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function applyTheme() {
+        document.body.classList.toggle('theme-parchment', state.theme === 'parchment');
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', state.theme === 'parchment' ? '#f3ead8' : '#161412');
+      }
+
+      function applyTransform() {
+        stage.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.scale})`;
+      }
+
+      function centerOn(wx, wy, targetScale) {
+        const vw = viewport.clientWidth || window.innerWidth;
+        const vh = viewport.clientHeight || window.innerHeight;
+        if (typeof targetScale === 'number') {
+          cam.scale = Math.max(0.28, Math.min(2.2, targetScale));
+        }
+        cam.x = vw / 2 - wx * cam.scale;
+        cam.y = vh / 2 - wy * cam.scale;
+        applyTransform();
+      }
+
+      function fitMap() {
+        const w = getWorld();
+        if (!w.nodes.length) {
+          centerOn(CENTER, CENTER, 0.75);
+          return;
+        }
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        w.nodes.forEach(n => {
+          minX = Math.min(minX, n.x - 140);
+          maxX = Math.max(maxX, n.x + 140);
+          minY = Math.min(minY, n.y - 90);
+          maxY = Math.max(maxY, n.y + 90);
+        });
+        const vw = viewport.clientWidth || window.innerWidth;
+        const vh = (viewport.clientHeight || window.innerHeight) - 120;
+        const bw = Math.max(400, maxX - minX);
+        const bh = Math.max(400, maxY - minY);
+        const s = Math.max(0.32, Math.min(1.15, Math.min(vw / bw, vh / bh) * 0.9));
+        centerOn((minX + maxX) / 2, (minY + maxY) / 2, s);
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderCompassBar() {
+        const w = getWorld();
+        const labels = w.compassLabels || { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' };
+        const items = [
+          { key: 'ALL', text: 'Tất cả' },
+          { key: 'N', text: '↑ ' + labels.N },
+          { key: 'W', text: '← ' + labels.W },
+          { key: 'C', text: '◎ ' + labels.C },
+          { key: 'E', text: '→ ' + labels.E },
+          { key: 'S', text: '↓ ' + labels.S }
+        ];
+        compassBar.innerHTML = items.map(it =>
+          `<button type="button" class="dir-pill ${state.activeDirFilter === it.key ? 'active' : ''}" data-dir="${it.key}">${esc(it.text)}</button>`
+        ).join('');
+      }
+
+      function renderEdgesSVG(w) {
+        const cl = w.compassLabels || { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' };
+        let svg = `
+          <defs>
+            <marker id="arrow-ally" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#7eb88c"/>
+            </marker>
+            <marker id="arrow-enemy" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#e06c65"/>
+            </marker>
+            <marker id="arrow-neutral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#d4a359"/>
+            </marker>
+            <marker id="arrow-route" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,1 L7,4 L0,7 z" fill="#5ba4cf"/>
+            </marker>
+          </defs>
+          <circle cx="${CENTER}" cy="${CENTER}" r="280" class="compass-ring"/>
+          <circle cx="${CENTER}" cy="${CENTER}" r="560" class="compass-ring"/>
+          <circle cx="${CENTER}" cy="${CENTER}" r="880" class="compass-ring"/>
+          <line x1="${CENTER}" y1="220" x2="${CENTER}" y2="2180" class="compass-axis"/>
+          <line x1="220" y1="${CENTER}" x2="2180" y2="${CENTER}" class="compass-axis"/>
+          <text x="${CENTER}" y="190" class="compass-label">${esc(cl.N)}</text>
+          <text x="${CENTER}" y="2215" class="compass-label">${esc(cl.S)}</text>
+          <text x="140" y="${CENTER}" class="compass-label">${esc(cl.W)}</text>
+          <text x="2255" y="${CENTER}" class="compass-label">${esc(cl.E)}</text>
+        `;
+
+        const byId = Object.fromEntries(w.nodes.map(n => [n.id, n]));
+
+        // Parent -> child curved mind-map branches
+        w.nodes.forEach(n => {
+          if (!n.parentId || !byId[n.parentId]) return;
+          const p = byId[n.parentId];
+          const mx = (p.x + n.x) / 2;
+          const my = (p.y + n.y) / 2;
+          const dx = n.x - p.x;
+          const dy = n.y - p.y;
+          const cx = mx - dy * 0.12;
+          const cy = my + dx * 0.12;
+          svg += `<path class="edge-parent" d="M ${p.x} ${p.y} Q ${cx} ${cy} ${n.x} ${n.y}" style="stroke:${esc(n.color || p.color || '#d4a359')};opacity:0.52;"/>`;
+        });
+
+        // Custom relation edges
+        (w.edges || []).forEach(ed => {
+          const a = byId[ed.from];
+          const b = byId[ed.to];
+          if (!a || !b) return;
+          const st = REL_STYLES[ed.type] || REL_STYLES.neutral;
+          const mx = (a.x + b.x) / 2;
+          const my = (a.y + b.y) / 2;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const off = len > 900 ? Math.min(260, len * 0.24) : Math.min(70, len * 0.18);
+          const cx = mx - (dy / len) * off;
+          const cy = my + (dx / len) * off;
+          const lx = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
+          const ly = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
+          svg += `<path class="edge-rel" data-edge-id="${esc(ed.id)}" d="M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}" stroke="${st.color}" marker-end="url(#arrow-${ed.type in REL_STYLES ? ed.type : 'neutral'})"/>`;
+          if (ed.label) {
+            const tw = Math.max(54, ed.label.length * 7.2 + 16);
+            svg += `<rect class="edge-label-bg" x="${lx - tw / 2}" y="${ly - 10}" width="${tw}" height="20" rx="10"/>`;
+            svg += `<text class="edge-label-text" x="${lx}" y="${ly + 0.5}">${esc(ed.label)}</text>`;
+          }
+        });
+
+        svgLayer.innerHTML = svg;
+      }
+
+      function renderNodes(w) {
+        const html = w.nodes.map(n => {
+          const dimmed = state.activeDirFilter !== 'ALL' && n.dir !== state.activeDirFilter;
+          const selected = state.selectedNodeId === n.id;
+          const childCount = w.nodes.filter(c => c.parentId === n.id).length;
+          const typeInfo = NODE_TYPES[n.type] || NODE_TYPES.sect;
+          const dirLabel = (w.compassLabels && w.compassLabels[n.dir]) || (DIRECTIONS[n.dir] && DIRECTIONS[n.dir].label) || '';
+          return `
+            <div class="map-node type-${esc(n.type)} ${selected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}"
+                 data-id="${esc(n.id)}"
+                 style="left:${n.x}px;top:${n.y}px;">
+              <div class="node-accent-bar" style="background:${esc(n.color || '#d4a359')};"></div>
+              <div class="node-header">
+                <span class="node-icon">${esc(n.icon || typeInfo.icon)}</span>
+                <span class="node-title">${esc(n.name)}</span>
+              </div>
+              <div class="node-meta">
+                ${dirLabel ? `<span class="node-chip">${esc(dirLabel)}</span>` : ''}
+                ${childCount > 0 ? `<span class="node-chip">+${childCount} nhánh</span>` : ''}
+                ${n.leaders ? `<span style="max-width:165px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(n.leaders)}</span>` : ''}
+              </div>
+              <button type="button" class="node-add-btn" data-add-child="${esc(n.id)}" title="Thêm tông môn / nhánh con vào đây">+</button>
+            </div>
+          `;
+        }).join('');
+        nodesLayer.innerHTML = html;
+      }
+
+      function renderTimeline(w) {
+        document.getElementById('tlEraBadge').textContent = w.era || 'Niên đại';
+        document.getElementById('worldEraInput').value = w.era || '';
+        const list = document.getElementById('timelineList');
+        const events = w.events || [];
+        document.getElementById('tlCountLabel').textContent = events.length + ' mốc';
+        const curEv = events.find(e => e.id === state.activeEventId) || events[0];
+        document.getElementById('tlCurrentText').textContent = curEv
+          ? `${curEv.year} — ${curEv.title}`
+          : 'Chưa có sự kiện (bấm + Sự kiện)';
+
+        if (!events.length) {
+          list.innerHTML = `<div class="muted-small" style="padding:10px 4px;">Chưa có mốc thời gian nào. Bấm <b>+ Sự kiện</b> để thêm diễn biến truyện.</div>`;
+          return;
+        }
+        const byId = Object.fromEntries(w.nodes.map(n => [n.id, n]));
+        list.innerHTML = events.map(ev => {
+          const target = ev.nodeId ? byId[ev.nodeId] : null;
+          return `
+            <div class="tl-card ${state.activeEventId === ev.id ? 'active' : ''}" data-event-id="${esc(ev.id)}">
+              <div class="tl-card-top">
+                <span class="tl-year">${esc(ev.year)}</span>
+                <button type="button" class="icon-btn" data-edit-event="${esc(ev.id)}" style="height:22px;min-width:22px;font-size:10px;padding:0 5px;">Sửa</button>
+              </div>
+              <div class="tl-card-title">${esc(ev.title)}</div>
+              <div class="tl-card-desc">${esc(ev.desc || '')}</div>
+              ${target ? `<div class="tl-card-meta">📍 ${esc(target.name)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        const w = getWorld();
+        document.getElementById('activeWorldName').textContent = w.name;
+        renderCompassBar();
+        renderEdgesSVG(w);
+        renderNodes(w);
+        renderTimeline(w);
+        if (state.selectedNodeId) renderInspector(state.selectedNodeId);
+        applyTransform();
+      }
+
+      function renderInspector(nodeId) {
+        const w = getWorld();
+        const node = w.nodes.find(n => n.id === nodeId);
+        if (!node) {
+          inspector.classList.remove('open');
+          state.selectedNodeId = null;
+          return;
+        }
+        const typeInfo = NODE_TYPES[node.type] || NODE_TYPES.sect;
+        inspectorTitle.textContent = (node.icon || typeInfo.icon) + ' ' + node.name;
+
+        const children = w.nodes.filter(n => n.parentId === node.id);
+        const rels = (w.edges || []).filter(e => e.from === node.id || e.to === node.id);
+        const parentOptions = `<option value="">— Không (Gốc bản đồ) —</option>` +
+          w.nodes.filter(n => n.id !== node.id).map(n =>
+            `<option value="${esc(n.id)}" ${node.parentId === n.id ? 'selected' : ''}>${esc(n.name)}</option>`
+          ).join('');
+
+        inspectorBody.innerHTML = `
+          <div class="field">
+            <label>Tên</label>
+            <input type="text" id="inpName" value="${esc(node.name)}">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Loại</label>
+              <select id="inpType">
+                ${Object.entries(NODE_TYPES).map(([k, v]) => `<option value="${k}" ${node.type === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>Hướng (Đông/Tây/Nam/Bắc)</label>
+              <select id="inpDir">
+                ${Object.entries(DIRECTIONS).map(([k, v]) => `<option value="${k}" ${node.dir === k ? 'selected' : ''}>${esc((w.compassLabels && w.compassLabels[k]) || v.label)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Thuộc khu vực / tông môn</label>
+              <select id="inpParent">${parentOptions}</select>
+            </div>
+            <div class="field">
+              <label>Biểu tượng (emoji)</label>
+              <input type="text" id="inpIcon" value="${esc(node.icon || '')}" maxlength="4">
+            </div>
+          </div>
+          <div class="field">
+            <label>Màu sắc</label>
+            <div class="swatch-row">
+              ${PALETTE.map(c => `<div class="swatch ${node.color === c ? 'active' : ''}" data-color="${c}" style="background:${c};"></div>`).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label>Nhân vật / Tông chủ / Cấp bậc</label>
+            <input type="text" id="inpLeaders" value="${esc(node.leaders || '')}" placeholder="VD: Tông chủ, Đại trưởng lão...">
+          </div>
+          <div class="field">
+            <label>Ghi chú / Thiết lập truyện</label>
+            <textarea id="inpNotes" placeholder="Lịch sử, đặc sản, bí mật, mối quan hệ...">${esc(node.notes || '')}</textarea>
+          </div>
+
+          <div class="section-divider">
+            <span>Nhánh con (${children.length})</span>
+            <button type="button" class="icon-btn" id="btnInspAddChild" style="height:24px;font-size:11px;padding:0 8px;">+ Thêm con</button>
+          </div>
+          <div class="child-list">
+            ${children.length ? children.map(c => `
+              <div class="mini-item">
+                <span style="cursor:pointer;" data-jump-node="${esc(c.id)}">${esc(c.icon || '🏯')} ${esc(c.name)}</span>
+                <button type="button" data-jump-node="${esc(c.id)}">Mở →</button>
+              </div>
+            `).join('') : `<div class="muted-small">Chưa có tông môn / nhánh con.</div>`}
+          </div>
+
+          <div class="section-divider">
+            <span>Liên kết (${rels.length})</span>
+            <button type="button" class="icon-btn" id="btnStartLink" style="height:24px;font-size:11px;padding:0 8px;">+ Nối node</button>
+          </div>
+          <div class="rel-list">
+            ${rels.length ? rels.map(ed => {
+              const otherId = ed.from === node.id ? ed.to : ed.from;
+              const other = w.nodes.find(x => x.id === otherId);
+              const st = REL_STYLES[ed.type] || REL_STYLES.neutral;
+              return `
+                <div class="mini-item">
+                  <span><b style="color:${st.color};">${esc(ed.label || st.label)}</b> → ${esc(other ? other.name : '?')}</span>
+                  <button type="button" class="del-x" data-del-edge="${esc(ed.id)}">✕</button>
+                </div>
+              `;
+            }).join('') : `<div class="muted-small">Chưa có đường liên kết riêng.</div>`}
+          </div>
+        `;
+
+        inspectorActions.innerHTML = `
+          <button type="button" class="icon-btn btn-primary" id="btnSaveNode" style="flex:1;">Lưu thay đổi</button>
+          <button type="button" class="icon-btn btn-danger" id="btnDeleteNode">Xóa</button>
+        `;
+
+        inspector.classList.add('open');
+
+        // Swatches
+        inspectorBody.querySelectorAll('.swatch').forEach(sw => {
+          sw.addEventListener('click', () => {
+            inspectorBody.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
+            sw.classList.add('active');
+            node.color = sw.dataset.color;
+            saveState(); renderEdgesSVG(w); renderNodes(w);
+          });
+        });
+
+        inspectorBody.querySelectorAll('[data-jump-node]').forEach(el => {
+          el.addEventListener('click', () => selectAndCenter(el.dataset.jumpNode));
+        });
+
+        inspectorBody.querySelectorAll('[data-del-edge]').forEach(el => {
+          el.addEventListener('click', () => {
+            w.edges = w.edges.filter(x => x.id !== el.dataset.delEdge);
+            saveState(); renderEdgesSVG(w); renderInspector(node.id);
+            showToast('Đã xóa liên kết');
+          });
+        });
+
+        document.getElementById('btnInspAddChild').addEventListener('click', () => openAddNodeModal(node.id));
+        document.getElementById('btnStartLink').addEventListener('click', () => startLinkMode(node.id));
+
+        document.getElementById('btnSaveNode').addEventListener('click', () => {
+          node.name = document.getElementById('inpName').value.trim() || node.name;
+          node.type = document.getElementById('inpType').value;
+          node.dir = document.getElementById('inpDir').value;
+          node.parentId = document.getElementById('inpParent').value || null;
+          node.icon = document.getElementById('inpIcon').value.trim() || NODE_TYPES[node.type].icon;
+          node.leaders = document.getElementById('inpLeaders').value.trim();
+          node.notes = document.getElementById('inpNotes').value.trim();
+          saveState();
+          renderAll();
+          showToast('Đã lưu ' + node.name);
+        });
+
+        document.getElementById('btnDeleteNode').addEventListener('click', () => {
+          openConfirmModal(
+            'Xóa mục này?',
+            `Xóa "${node.name}" khỏi bản đồ? Các nhánh con sẽ được tách ra thành node độc lập.`,
+            () => {
+              w.nodes.forEach(c => { if (c.parentId === node.id) c.parentId = null; });
+              w.nodes = w.nodes.filter(n => n.id !== node.id);
+              w.edges = w.edges.filter(e => e.from !== node.id && e.to !== node.id);
+              state.selectedNodeId = null;
+              inspector.classList.remove('open');
+              saveState(); renderAll();
+              showToast('Đã xóa');
+            }
+          );
+        });
+      }
+
+      function selectAndCenter(nodeId) {
+        const w = getWorld();
+        const n = w.nodes.find(x => x.id === nodeId);
+        if (!n) return;
+        state.selectedNodeId = n.id;
+        centerOn(n.x, n.y, Math.max(cam.scale, 0.78));
+        renderEdgesSVG(w);
+        renderNodes(w);
+        renderInspector(n.id);
+      }
+
+      function startLinkMode(fromId) {
+        state.linkingFromId = fromId;
+        viewport.classList.add('linking');
+        linkBanner.classList.add('show');
+        inspector.classList.remove('open');
+        const fromNode = getWorld().nodes.find(n => n.id === fromId);
+        document.getElementById('linkBannerText').textContent = `Chọn đích nối từ "${fromNode ? fromNode.name : ''}"`;
+      }
+
+      function cancelLinkMode() {
+        state.linkingFromId = null;
+        viewport.classList.remove('linking');
+        linkBanner.classList.remove('show');
+      }
+
+      // Modals
+      function openModal(title, bodyHtml, footerHtml) {
+        modalTitle.textContent = title;
+        modalBody.innerHTML = bodyHtml;
+        modalFooter.innerHTML = footerHtml || '';
+        modalBackdrop.classList.add('open');
+      }
+      function closeModal() { modalBackdrop.classList.remove('open'); }
+
+      function openConfirmModal(title, msg, onOk) {
+        openModal(
+          title,
+          `<p style="margin:0;line-height:1.5;color:var(--text-muted);">${esc(msg)}</p>`,
+          `<button type="button" class="icon-btn" id="mCancel">Hủy</button>
+           <button type="button" class="icon-btn btn-danger" id="mOk">Xác nhận</button>`
+        );
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        document.getElementById('mOk').addEventListener('click', () => { closeModal(); onOk(); });
+      }
+
+      function openAddNodeModal(parentId) {
+        const w = getWorld();
+        const parent = parentId ? w.nodes.find(n => n.id === parentId) : null;
+        const defaultType = parent ? (parent.type === 'region' ? 'sect' : 'branch') : 'sect';
+        const defaultDir = parent ? parent.dir : (state.activeDirFilter !== 'ALL' ? state.activeDirFilter : 'W');
+        const parentOpts = `<option value="">— Không (Gốc) —</option>` +
+          w.nodes.map(n => `<option value="${esc(n.id)}" ${parentId === n.id ? 'selected' : ''}>${esc(n.name)}</option>`).join('');
+
+        openModal(
+          parent ? `Thêm vào "${parent.name}"` : 'Thêm địa điểm / tông môn',
+          `
+            <div class="field">
+              <label>Tên (VD: Tông môn X, Thanh Hư Phái...)</label>
+              <input type="text" id="newNodeName" placeholder="Nhập tên...">
+            </div>
+            <div class="row-2">
+              <div class="field">
+                <label>Loại</label>
+                <select id="newNodeType">
+                  ${Object.entries(NODE_TYPES).map(([k, v]) => `<option value="${k}" ${defaultType === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label>Hướng</label>
+                <select id="newNodeDir">
+                  ${Object.entries(DIRECTIONS).map(([k, v]) => `<option value="${k}" ${defaultDir === k ? 'selected' : ''}>${esc((w.compassLabels && w.compassLabels[k]) || v.label)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Thuộc đại lục / tông môn</label>
+              <select id="newNodeParent">${parentOpts}</select>
+            </div>
+            <div class="field">
+              <label>Nhân vật / Tông chủ (tùy chọn)</label>
+              <input type="text" id="newNodeLeaders" placeholder="VD: Tông chủ, Trưởng lão...">
+            </div>
+          `,
+          `<button type="button" class="icon-btn" id="mCancel">Hủy</button>
+           <button type="button" class="icon-btn btn-primary" id="mCreate">Tạo trên bản đồ</button>`
+        );
+        setTimeout(() => document.getElementById('newNodeName').focus(), 40);
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        document.getElementById('mCreate').addEventListener('click', () => {
+          const name = document.getElementById('newNodeName').value.trim();
+          if (!name) { showToast('Hãy nhập tên trước'); return; }
+          const type = document.getElementById('newNodeType').value;
+          const dir = document.getElementById('newNodeDir').value;
+          const pid = document.getElementById('newNodeParent').value || null;
+          const leaders = document.getElementById('newNodeLeaders').value.trim();
+          const p = pid ? w.nodes.find(n => n.id === pid) : null;
+
+          // Position nicely near parent (or directional sector) avoiding overlap
+          let baseX = p ? p.x : CENTER + (DIRECTIONS[dir] ? DIRECTIONS[dir].dx : 0);
+          let baseY = p ? p.y : CENTER + (DIRECTIONS[dir] ? DIRECTIONS[dir].dy : 0);
+          const siblings = w.nodes.filter(n => n.parentId === pid).length;
+          const angle = (siblings * 0.95) + (dir === 'W' ? Math.PI : dir === 'N' ? -Math.PI / 2 : dir === 'S' ? Math.PI / 2 : 0);
+          const radius = p ? (p.type === 'region' ? 190 : 145) + (siblings % 3) * 28 : 130;
+          const x = Math.max(120, Math.min(STAGE_SIZE - 120, Math.round(baseX + Math.cos(angle) * radius)));
+          const y = Math.max(120, Math.min(STAGE_SIZE - 120, Math.round(baseY + Math.sin(angle) * radius)));
+
+          const newNode = {
+            id: uid(type === 'region' ? 'reg' : 'n'),
+            parentId: pid,
+            type, dir, name,
+            icon: NODE_TYPES[type].icon,
+            color: p ? p.color : PALETTE[w.nodes.length % PALETTE.length],
+            x, y, leaders, notes: ''
+          };
+          w.nodes.push(newNode);
+          saveState();
+          closeModal();
+          state.activeDirFilter = 'ALL';
+          selectAndCenter(newNode.id);
+          showToast('Đã thêm ' + name);
+        });
+      }
+
+      function openCreateLinkModal(fromId, toId) {
+        const w = getWorld();
+        const a = w.nodes.find(n => n.id === fromId);
+        const b = w.nodes.find(n => n.id === toId);
+        if (!a || !b) return;
+        openModal(
+          'Tạo đường liên kết',
+          `
+            <div class="muted-small">${esc(a.name)} → ${esc(b.name)}</div>
+            <div class="field">
+              <label>Loại quan hệ</label>
+              <select id="relType">
+                ${Object.entries(REL_STYLES).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label>Nhãn hiển thị trên bản đồ</label>
+              <input type="text" id="relLabel" placeholder="VD: Đồng minh, Cạnh tranh, Đường bộ...">
+            </div>
+          `,
+          `<button type="button" class="icon-btn" id="mCancel">Hủy</button>
+           <button type="button" class="icon-btn btn-primary" id="mSaveRel">Tạo liên kết</button>`
+        );
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        document.getElementById('mSaveRel').addEventListener('click', () => {
+          const type = document.getElementById('relType').value;
+          const label = document.getElementById('relLabel').value.trim() || REL_STYLES[type].label;
+          w.edges.push({ id: uid('ed'), from: fromId, to: toId, type, label });
+          saveState(); closeModal(); renderEdgesSVG(w);
+          showToast('Đã nối ' + a.name + ' ↔ ' + b.name);
+        });
+      }
+
+      function openEventModal(eventId) {
+        const w = getWorld();
+        const ev = eventId ? w.events.find(e => e.id === eventId) : null;
+        const nodeOpts = `<option value="">— Không gắn vị trí —</option>` +
+          w.nodes.map(n => `<option value="${esc(n.id)}" ${ev && ev.nodeId === n.id ? 'selected' : ''}>${esc(n.name)}</option>`).join('');
+        openModal(
+          ev ? 'Sửa mốc thời gian' : 'Thêm sự kiện / mốc thời gian',
+          `
+            <div class="field">
+              <label>Mốc thời gian / Năm / Hồi</label>
+              <input type="text" id="evYear" value="${esc(ev ? ev.year : '')}" placeholder="VD: Năm 102, Hồi IV, 3 năm/lần...">
+            </div>
+            <div class="field">
+              <label>Tiêu đề sự kiện</label>
+              <input type="text" id="evTitle" value="${esc(ev ? ev.title : '')}" placeholder="VD: Đại chiến Đông – Tây">
+            </div>
+            <div class="field">
+              <label>Gắn với đại lục / tông môn</label>
+              <select id="evNode">${nodeOpts}</select>
+            </div>
+            <div class="field">
+              <label>Mô tả</label>
+              <textarea id="evDesc" placeholder="Chi tiết sự kiện...">${esc(ev ? ev.desc : '')}</textarea>
+            </div>
+          `,
+          `${ev ? `<button type="button" class="icon-btn btn-danger" id="mDelEv" style="margin-right:auto;">Xóa</button>` : ''}
+           <button type="button" class="icon-btn" id="mCancel">Hủy</button>
+           <button type="button" class="icon-btn btn-primary" id="mSaveEv">Lưu</button>`
+        );
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        if (ev) {
+          document.getElementById('mDelEv').addEventListener('click', () => {
+            w.events = w.events.filter(x => x.id !== ev.id);
+            saveState(); closeModal(); renderTimeline(w);
+            showToast('Đã xóa sự kiện');
+          });
+        }
+        document.getElementById('mSaveEv').addEventListener('click', () => {
+          const year = document.getElementById('evYear').value.trim();
+          const title = document.getElementById('evTitle').value.trim();
+          if (!year || !title) { showToast('Cần nhập mốc thời gian và tiêu đề'); return; }
+          const nodeId = document.getElementById('evNode').value || null;
+          const desc = document.getElementById('evDesc').value.trim();
+          if (ev) {
+            ev.year = year; ev.title = title; ev.nodeId = nodeId; ev.desc = desc;
+          } else {
+            const newEv = { id: uid('ev'), year, title, nodeId, desc };
+            w.events.push(newEv);
+            state.activeEventId = newEv.id;
+          }
+          document.body.classList.add('timeline-open');
+          document.getElementById('tlChevron').textContent = '▼';
+          saveState(); closeModal(); renderTimeline(w);
+          showToast('Đã lưu mốc thời gian');
+        });
+      }
+
+      function openWorldMenu() {
+        const w = getWorld();
+        const cl = w.compassLabels || { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' };
+        openModal(
+          'Quản lý thế giới & La bàn',
+          `
+            <div class="field">
+              <label>Tên thế giới hiện tại</label>
+              <input type="text" id="wmName" value="${esc(w.name)}">
+            </div>
+            <div class="field">
+              <label>Đổi tên 4 hướng & trung tâm</label>
+              <div class="row-2">
+                <input type="text" id="clN" value="${esc(cl.N)}" placeholder="Bắc">
+                <input type="text" id="clS" value="${esc(cl.S)}" placeholder="Nam">
+                <input type="text" id="clE" value="${esc(cl.E)}" placeholder="Đông">
+                <input type="text" id="clW" value="${esc(cl.W)}" placeholder="Tây">
+              </div>
+              <input type="text" id="clC" value="${esc(cl.C)}" placeholder="Trung tâm" style="margin-top:6px;">
+            </div>
+            <div class="section-divider"><span>Chuyển đổi / Tạo thế giới</span></div>
+            <div class="child-list">
+              ${state.worlds.map(x => `
+                <div class="mini-item" style="${x.id === w.id ? 'border-color:var(--accent);' : ''}">
+                  <span style="cursor:pointer;font-weight:${x.id === w.id ? '700' : '400'};" data-switch-world="${esc(x.id)}">🌍 ${esc(x.name)} (${x.nodes.length} mục)</span>
+                  ${state.worlds.length > 1 ? `<button type="button" class="del-x" data-del-world="${esc(x.id)}">✕</button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <div class="row-2" style="margin-top:4px;">
+              <button type="button" class="icon-btn" id="btnNewBlankWorld">+ Thế giới trống</button>
+              <button type="button" class="icon-btn" id="btnResetSample">Khôi phục mẫu</button>
+            </div>
+          `,
+          `<button type="button" class="icon-btn" id="mCancel">Đóng</button>
+           <button type="button" class="icon-btn btn-primary" id="mSaveWM">Lưu cài đặt</button>`
+        );
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        document.getElementById('mSaveWM').addEventListener('click', () => {
+          w.name = document.getElementById('wmName').value.trim() || w.name;
+          w.compassLabels = {
+            N: document.getElementById('clN').value.trim() || 'BẮC',
+            S: document.getElementById('clS').value.trim() || 'NAM',
+            E: document.getElementById('clE').value.trim() || 'ĐÔNG',
+            W: document.getElementById('clW').value.trim() || 'TÂY',
+            C: document.getElementById('clC').value.trim() || 'TRUNG TÂM'
+          };
+          saveState(); closeModal(); renderAll();
+          showToast('Đã cập nhật thế giới');
+        });
+        modalBody.querySelectorAll('[data-switch-world]').forEach(el => {
+          el.addEventListener('click', () => {
+            state.activeWorldId = el.dataset.switchWorld;
+            state.selectedNodeId = null;
+            inspector.classList.remove('open');
+            saveState(); closeModal(); renderAll(); fitMap();
+          });
+        });
+        modalBody.querySelectorAll('[data-del-world]').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.delWorld;
+            state.worlds = state.worlds.filter(x => x.id !== id);
+            if (state.activeWorldId === id) state.activeWorldId = state.worlds[0].id;
+            saveState(); openWorldMenu(); renderAll();
+          });
+        });
+        document.getElementById('btnNewBlankWorld').addEventListener('click', () => {
+          const nw = createBlankWorld('Thế Giới Mới ' + (state.worlds.length + 1));
+          state.worlds.push(nw);
+          state.activeWorldId = nw.id;
+          state.selectedNodeId = null;
+          inspector.classList.remove('open');
+          saveState(); closeModal(); renderAll(); fitMap();
+          showToast('Đã tạo thế giới mới');
+        });
+        document.getElementById('btnResetSample').addEventListener('click', () => {
+          const sample = createDefaultLamMaGioi();
+          sample.id = uid('world');
+          state.worlds.push(sample);
+          state.activeWorldId = sample.id;
+          saveState(); closeModal(); renderAll(); fitMap();
+          showToast('Đã nạp bản mẫu Lâm Ma Giới');
+        });
+      }
+
+      function openSearchModal() {
+        const w = getWorld();
+        openModal(
+          'Tìm kiếm trên bản đồ',
+          `
+            <div class="field">
+              <input type="text" id="searchInput" placeholder="Gõ tên đại lục, tông môn, nhân vật, ghi chú...">
+            </div>
+            <div id="searchResults" class="child-list"></div>
+          `,
+          `<button type="button" class="icon-btn" id="mCancel">Đóng</button>`
+        );
+        const inp = document.getElementById('searchInput');
+        const box = document.getElementById('searchResults');
+        function run() {
+          const q = inp.value.trim().toLowerCase();
+          const list = w.nodes.filter(n =>
+            !q || (n.name + ' ' + (n.leaders || '') + ' ' + (n.notes || '')).toLowerCase().includes(q)
+          ).slice(0, 20);
+          box.innerHTML = list.length ? list.map(n => `
+            <div class="search-result" data-pick="${esc(n.id)}">
+              <span>${esc(n.icon || '📍')} <b>${esc(n.name)}</b></span>
+              <span class="muted-small">${esc((w.compassLabels && w.compassLabels[n.dir]) || '')}</span>
+            </div>
+          `).join('') : `<div class="muted-small">Không tìm thấy kết quả.</div>`;
+          box.querySelectorAll('[data-pick]').forEach(el => {
+            el.addEventListener('click', () => { closeModal(); selectAndCenter(el.dataset.pick); });
+          });
+        }
+        inp.addEventListener('input', run);
+        run();
+        setTimeout(() => inp.focus(), 40);
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+      }
+
+      function buildWorldMarkdown(w) {
+        const cl = w.compassLabels || { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' };
+        const byId = Object.fromEntries(w.nodes.map(n => [n.id, n]));
+        const lines = [];
+        lines.push(`# Thế giới: ${w.name}`);
+        lines.push(`- **Niên đại / Lịch:** ${w.era || 'Chưa đặt'}`);
+        lines.push(`- **La bàn 4 hướng:** Bắc (${cl.N}) | Đông (${cl.E}) | Nam (${cl.S}) | Tây (${cl.W}) | Trung tâm (${cl.C})`);
+        lines.push('');
+        lines.push('## Bản đồ đại lục, tông môn & địa danh');
+
+        function writeNode(node, depth) {
+          const indent = '  '.repeat(depth);
+          const typeLabel = (NODE_TYPES[node.type] && NODE_TYPES[node.type].label) || node.type;
+          const dirLabel = cl[node.dir] || (DIRECTIONS[node.dir] && DIRECTIONS[node.dir].label) || '';
+          lines.push(`${indent}- **${node.name}** [${typeLabel}${dirLabel ? ' · ' + dirLabel : ''}]`);
+          if (node.leaders) lines.push(`${indent}  - Nhân vật / Cấp bậc: ${node.leaders}`);
+          if (node.notes) lines.push(`${indent}  - Ghi chú: ${node.notes}`);
+          const kids = w.nodes.filter(c => c.parentId === node.id);
+          kids.forEach(k => writeNode(k, depth + 1));
+        }
+
+        const dirOrder = { C: 0, N: 1, W: 2, E: 3, S: 4 };
+        const roots = w.nodes
+          .filter(n => !n.parentId || !byId[n.parentId])
+          .sort((a, b) => (dirOrder[a.dir] ?? 9) - (dirOrder[b.dir] ?? 9));
+        roots.forEach(r => writeNode(r, 0));
+
+        if ((w.edges || []).length) {
+          lines.push('');
+          lines.push('## Quan hệ & tuyến đường liên kết');
+          w.edges.forEach(ed => {
+            const a = byId[ed.from];
+            const b = byId[ed.to];
+            if (!a || !b) return;
+            const st = REL_STYLES[ed.type] || REL_STYLES.neutral;
+            lines.push(`- **${a.name}** ↔ **${b.name}**: ${ed.label || st.label} (${st.label})`);
+          });
+        }
+
+        if ((w.events || []).length) {
+          lines.push('');
+          lines.push('## Dòng thời gian & sự kiện');
+          w.events.forEach(ev => {
+            const target = ev.nodeId && byId[ev.nodeId] ? ` (tại ${byId[ev.nodeId].name})` : '';
+            lines.push(`- **${ev.year} — ${ev.title}**${target}${ev.desc ? ': ' + ev.desc : ''}`);
+          });
+        }
+        return lines.join('\n');
+      }
+
+      function copyTextSafe(text, okMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => {
+            fallbackCopy(text, okMsg);
+          });
+        } else {
+          fallbackCopy(text, okMsg);
+        }
+      }
+
+      function fallbackCopy(text, okMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(okMsg);
+        } catch (e) {
+          showToast('Không copy được, hãy dùng nút Tải file .md');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function openDataMenu() {
+        openModal(
+          'Sao lưu & Xuất cho AI',
+          `
+            <div class="section-divider" style="border-top:none;padding-top:0;"><span>Gửi cho Gemini / AI đọc cốt truyện</span></div>
+            <p class="muted-small" style="margin:0;line-height:1.5;">
+              Tự gom toàn bộ bản đồ (không lẫn tọa độ) thành bản tóm tắt rõ ràng để AI hiểu ngay các đại lục, tông môn, nhánh phái, quan hệ và dòng thời gian.
+            </p>
+            <div class="row-2">
+              <button type="button" class="icon-btn btn-primary" id="btnCopyAiMd">Copy tóm tắt AI</button>
+              <button type="button" class="icon-btn" id="btnExportAiMd">↓ Tải file .md</button>
+            </div>
+            <div class="section-divider"><span>Sao lưu đầy đủ (khôi phục lại app)</span></div>
+            <div class="row-2">
+              <button type="button" class="icon-btn" id="btnExportJson">↓ Xuất JSON</button>
+              <button type="button" class="icon-btn" id="btnImportJson">↑ Nhập JSON</button>
+            </div>
+            <div class="section-divider"><span>Cài làm Shortcut (GitHub Pages)</span></div>
+            <div class="muted-small" style="line-height:1.5;">
+              Sau khi tải <code>index.html</code> lên GitHub Pages, mở trang bằng Chrome/Safari trên điện thoại → Menu → <b>Thêm vào màn hình chính</b> (Add to Home Screen) để mở toàn màn hình như ứng dụng.
+            </div>
+          `,
+          `<button type="button" class="icon-btn" id="mCancel">Đóng</button>`
+        );
+        document.getElementById('mCancel').addEventListener('click', closeModal);
+        document.getElementById('btnCopyAiMd').addEventListener('click', () => {
+          copyTextSafe(buildWorldMarkdown(getWorld()), 'Đã copy tóm tắt thế giới cho AI');
+        });
+        document.getElementById('btnExportAiMd').addEventListener('click', () => {
+          const md = buildWorldMarkdown(getWorld());
+          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (getWorld().name || 'ban-do').toLowerCase().replace(/\s+/g, '-') + '-ai.md';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Đã tải file .md cho AI');
+        });
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ worlds: state.worlds, activeWorldId: state.activeWorldId }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = (getWorld().name || 'ban-do').toLowerCase().replace(/\s+/g, '-') + '.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Đã xuất file JSON');
+        });
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          document.getElementById('importFileInput').click();
+        });
+      }
+
+      function autoLayoutByDirection() {
+        const w = getWorld();
+        const regions = w.nodes.filter(n => n.type === 'region');
+        // Place primary regions at compass positions
+        const usedDir = {};
+        regions.forEach(r => {
+          const d = DIRECTIONS[r.dir] || DIRECTIONS.C;
+          const cnt = usedDir[r.dir] || 0;
+          usedDir[r.dir] = cnt + 1;
+          r.x = CENTER + d.dx + (cnt ? cnt * 220 : 0);
+          r.y = CENTER + d.dy + (cnt ? cnt * 140 : 0);
+        });
+        // Place children radially around their parent
+        w.nodes.forEach(parent => {
+          const kids = w.nodes.filter(n => n.parentId === parent.id);
+          if (!kids.length) return;
+          const baseAngle = parent.dir === 'N' ? -Math.PI / 2
+            : parent.dir === 'S' ? Math.PI / 2
+            : parent.dir === 'W' ? Math.PI
+            : parent.dir === 'E' ? 0
+            : -Math.PI / 2;
+          const spread = kids.length === 1 ? 0 : Math.min(Math.PI * 1.15, (kids.length - 1) * 0.65);
+          const radius = parent.type === 'region' ? 215 : 155;
+          kids.forEach((k, i) => {
+            const ang = kids.length === 1 ? baseAngle : (baseAngle - spread / 2 + (spread * i) / (kids.length - 1));
+            k.x = Math.round(parent.x + Math.cos(ang) * radius);
+            k.y = Math.round(parent.y + Math.sin(ang) * radius);
+          });
+        });
+        saveState();
+        renderAll();
+        fitMap();
+        showToast('Đã sắp xếp theo Đông – Tây – Nam – Bắc');
+      }
+
+      // Pointer & Touch Pan / Zoom / Node Drag
+      function getStageCoords(clientX, clientY) {
+        const rect = viewport.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - cam.x) / cam.scale,
+          y: (clientY - rect.top - cam.y) / cam.scale
+        };
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.node-add-btn')) return;
+        const nodeEl = e.target.closest('.map-node');
+        if (nodeEl) {
+          const nid = nodeEl.dataset.id;
+          if (state.linkingFromId) {
+            if (state.linkingFromId !== nid) {
+              const fromId = state.linkingFromId;
+              cancelLinkMode();
+              openCreateLinkModal(fromId, nid);
+            } else {
+              cancelLinkMode();
+            }
+            return;
+          }
+          const node = getWorld().nodes.find(n => n.id === nid);
+          if (!node) return;
+          const pt = getStageCoords(e.clientX, e.clientY);
+          dragNode = { node, offsetX: node.x - pt.x, offsetY: node.y - pt.y, el: nodeEl };
+          dragMoved = false;
+          nodeEl.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        // Edge click to delete
+        const edgeEl = e.target.closest('.edge-rel');
+        if (edgeEl) {
+          const edId = edgeEl.dataset.edgeId;
+          const w = getWorld();
+          const ed = w.edges.find(x => x.id === edId);
+          if (ed) {
+            openConfirmModal('Xóa liên kết?', `Xóa đường liên kết "${ed.label || ''}"?`, () => {
+              w.edges = w.edges.filter(x => x.id !== edId);
+              saveState(); renderEdgesSVG(w); showToast('Đã xóa liên kết');
+            });
+          }
+          return;
+        }
+
+        isPanning = true;
+        viewport.classList.add('grabbing');
+        panStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y };
+        viewport.setPointerCapture(e.pointerId);
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (dragNode) {
+          const pt = getStageCoords(e.clientX, e.clientY);
+          const nx = Math.max(80, Math.min(STAGE_SIZE - 80, Math.round(pt.x + dragNode.offsetX)));
+          const ny = Math.max(80, Math.min(STAGE_SIZE - 80, Math.round(pt.y + dragNode.offsetY)));
+          if (Math.abs(nx - dragNode.node.x) > 2 || Math.abs(ny - dragNode.node.y) > 2) dragMoved = true;
+          dragNode.node.x = nx;
+          dragNode.node.y = ny;
+          dragNode.el.style.left = nx + 'px';
+          dragNode.el.style.top = ny + 'px';
+          renderEdgesSVG(getWorld());
+          return;
+        }
+        if (isPanning) {
+          cam.x = panStart.camX + (e.clientX - panStart.x);
+          cam.y = panStart.camY + (e.clientY - panStart.y);
+          applyTransform();
+        }
+      });
+
+      function endPointer() {
+        if (dragNode) {
+          const nid = dragNode.node.id;
+          const moved = dragMoved;
+          dragNode = null;
+          if (moved) {
+            saveState();
+          } else {
+            state.selectedNodeId = nid;
+            renderNodes(getWorld());
+            renderInspector(nid);
+          }
+        }
+        if (isPanning) {
+          isPanning = false;
+          viewport.classList.remove('grabbing');
+        }
+      }
+      viewport.addEventListener('pointerup', endPointer);
+      viewport.addEventListener('pointercancel', endPointer);
+
+      // Click on node "+" button
+      nodesLayer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-add-child]');
+        if (!btn) return;
+        e.stopPropagation();
+        openAddNodeModal(btn.dataset.addChild);
+      });
+
+      // Mouse wheel zoom
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const rect = viewport.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const wx = (mx - cam.x) / cam.scale;
+        const wy = (my - cam.y) / cam.scale;
+        cam.scale = Math.max(0.28, Math.min(2.2, cam.scale * factor));
+        cam.x = mx - wx * cam.scale;
+        cam.y = my - wy * cam.scale;
+        applyTransform();
+      }, { passive: false });
+
+      // Pinch zoom on mobile
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          isPanning = false;
+          pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+      viewport.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchDist) {
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const factor = d / pinchDist;
+          pinchDist = d;
+          const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          const wx = (cx - cam.x) / cam.scale;
+          const wy = (cy - cam.y) / cam.scale;
+          cam.scale = Math.max(0.28, Math.min(2.2, cam.scale * factor));
+          cam.x = cx - wx * cam.scale;
+          cam.y = cy - wy * cam.scale;
+          applyTransform();
+        }
+      }, { passive: true });
+      viewport.addEventListener('touchend', () => { pinchDist = null; });
+
+      // Compass bar clicks
+      compassBar.addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-dir]');
+        if (!pill) return;
+        const dir = pill.dataset.dir;
+        state.activeDirFilter = dir;
+        renderCompassBar();
+        renderNodes(getWorld());
+        if (dir === 'ALL') {
+          fitMap();
+        } else {
+          const target = getWorld().nodes.find(n => n.dir === dir && n.type === 'region')
+            || getWorld().nodes.find(n => n.dir === dir);
+          if (target) centerOn(target.x, target.y, 0.8);
+          else {
+            const d = DIRECTIONS[dir] || DIRECTIONS.C;
+            centerOn(CENTER + d.dx, CENTER + d.dy, 0.78);
+          }
+        }
+      });
+
+      // Timeline interactions
+      document.getElementById('timelineToggle').addEventListener('click', (e) => {
+        if (e.target.closest('#btnAddEvent')) return;
+        document.body.classList.toggle('timeline-open');
+        document.getElementById('tlChevron').textContent =
+          document.body.classList.contains('timeline-open') ? '▼' : '▲';
+      });
+      document.getElementById('btnAddEvent').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEventModal(null);
+      });
+      document.getElementById('worldEraInput').addEventListener('change', (e) => {
+        const w = getWorld();
+        w.era = e.target.value.trim() || 'Niên đại';
+        document.getElementById('tlEraBadge').textContent = w.era;
+        saveState();
+      });
+      document.getElementById('timelineList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-event]');
+        if (editBtn) {
+          e.stopPropagation();
+          openEventModal(editBtn.dataset.editEvent);
+          return;
+        }
+        const card = e.target.closest('[data-event-id]');
+        if (!card) return;
+        const ev = getWorld().events.find(x => x.id === card.dataset.eventId);
+        if (!ev) return;
+        state.activeEventId = ev.id;
+        renderTimeline(getWorld());
+        if (ev.nodeId) selectAndCenter(ev.nodeId);
+      });
+
+      // Top bar & controls
+      document.getElementById('btnWorldMenu').addEventListener('click', openWorldMenu);
+      document.getElementById('btnSearch').addEventListener('click', openSearchModal);
+      document.getElementById('btnAddNode').addEventListener('click', () => openAddNodeModal(null));
+      document.getElementById('btnAutoLayout').addEventListener('click', autoLayoutByDirection);
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'parchment' : 'dark';
+        applyTheme(); saveState();
+      });
+      document.getElementById('btnDataMenu').addEventListener('click', openDataMenu);
+      document.getElementById('btnCancelLink').addEventListener('click', cancelLinkMode);
+      document.getElementById('btnCloseInspector').addEventListener('click', () => {
+        inspector.classList.remove('open');
+        state.selectedNodeId = null;
+        renderNodes(getWorld());
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        const vw = viewport.clientWidth / 2, vh = viewport.clientHeight / 2;
+        const wx = (vw - cam.x) / cam.scale, wy = (vh - cam.y) / cam.scale;
+        cam.scale = Math.min(2.2, cam.scale * 1.2);
+        cam.x = vw - wx * cam.scale; cam.y = vh - wy * cam.scale;
+        applyTransform();
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        const vw = viewport.clientWidth / 2, vh = viewport.clientHeight / 2;
+        const wx = (vw - cam.x) / cam.scale, wy = (vh - cam.y) / cam.scale;
+        cam.scale = Math.max(0.28, cam.scale / 1.2);
+        cam.x = vw - wx * cam.scale; cam.y = vh - wy * cam.scale;
+        applyTransform();
+      });
+      document.getElementById('btnFitMap').addEventListener('click', fitMap);
+
+      // Import JSON
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (Array.isArray(data.worlds) && data.worlds.length) {
+              state.worlds = data.worlds;
+              state.activeWorldId = data.activeWorldId || data.worlds[0].id;
+              saveState(); closeModal(); renderAll(); fitMap();
+              showToast('Đã nhập dữ liệu thế giới');
+            } else {
+              showToast('File JSON không đúng định dạng');
+            }
+          } catch (err) {
+            showToast('Không đọc được file JSON');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Init
+      loadState();
+      applyTheme();
+      renderAll();
+      fitMap();
+      window.addEventListener('resize', () => applyTransform());
+    })();
+  </script>
+</body>
+</html>

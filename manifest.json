@@ -1,0 +1,19 @@
+{
+  "name": "Bản Đồ Thế Giới — Viết Truyện",
+  "short_name": "Bản Đồ",
+  "description": "Sơ đồ tư duy dạng bản đồ 4 hướng Đông Tây Nam Bắc, tông môn, nhánh phái và dòng thời gian để viết truyện.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161412",
+  "theme_color": "#161412",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
