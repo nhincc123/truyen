@@ -375,9 +375,7 @@
       z-index: 30;
       transition: bottom 0.25s ease;
     }
-    body.timeline-open .map-controls {
-      bottom: calc(210px + var(--safe-bottom));
-    }
+
     .fab-mini {
       width: 38px; height: 38px;
       border-radius: 12px;
@@ -397,13 +395,19 @@
     .compass-bar {
       position: fixed;
       left: 12px;
+      right: 12px;
       top: calc(58px + var(--safe-top));
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
       gap: 5px;
       z-index: 30;
-      max-width: calc(100vw - 24px);
+      padding-bottom: 2px;
     }
+    .compass-bar::-webkit-scrollbar { display: none; }
+    .compass-bar .dir-pill { flex-shrink: 0; white-space: nowrap; }
     .dir-pill {
       padding: 4px 10px;
       border-radius: 99px;
@@ -421,8 +425,8 @@
       background: var(--accent-soft);
     }
 
-    /* Timeline Dock (Bottom) */
-    .timeline-dock {
+    /* Notes Dock (Bottom Bar) */
+    .notes-dock {
       position: fixed;
       left: 0; right: 0; bottom: 0;
       background: var(--surface-glass);
@@ -431,30 +435,30 @@
       border-top: 1px solid var(--border);
       padding-bottom: var(--safe-bottom);
       z-index: 35;
-      transition: transform 0.25s ease;
     }
-    .timeline-header {
+    .notes-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
+      padding: 9px 12px;
       gap: 8px;
       cursor: pointer;
     }
-    .tl-title-group {
-      display: flex; align-items: center; gap: 8px; min-width: 0;
+    .notes-bar-left {
+      display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
     }
-    .tl-badge {
+    .notes-badge {
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--border);
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 99px;
       font-size: 11.5px;
       font-weight: 700;
       white-space: nowrap;
+      flex-shrink: 0;
     }
-    .tl-current {
+    .notes-bar-preview {
       font-size: 12.5px;
       font-weight: 600;
       color: var(--text);
@@ -462,54 +466,184 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .timeline-body {
-      display: none;
-      padding: 0 12px 12px;
-      border-top: 1px solid var(--border);
-    }
-    body.timeline-open .timeline-body { display: block; }
-    .tl-scroll {
+
+    /* Notes Reader/Editor Drawer */
+    .notes-drawer {
+      position: fixed;
+      top: calc(52px + var(--safe-top));
+      left: 0;
+      bottom: 0;
+      width: 420px;
+      max-width: 100vw;
+      background: var(--surface);
+      border-right: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      z-index: 55;
       display: flex;
-      gap: 10px;
-      overflow-x: auto;
-      padding: 10px 0 4px;
-      scroll-snap-type: x proximity;
+      flex-direction: column;
+      transform: translateX(-105%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: var(--safe-bottom);
     }
-    .tl-scroll::-webkit-scrollbar { height: 5px; }
-    .tl-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
-    .tl-card {
-      flex: 0 0 215px;
+    .notes-drawer.open { transform: translateX(0); }
+    @media (max-width: 640px) {
+      .notes-drawer {
+        top: calc(10px + var(--safe-top));
+        left: 0; right: 0;
+        width: 100%;
+        border-right: none;
+        border-top: 1px solid var(--border-strong);
+        border-radius: 18px 18px 0 0;
+        transform: translateY(105%);
+      }
+      .notes-drawer.open { transform: translateY(0); }
+    }
+    .notes-drawer-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .notes-drawer-header h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .notes-toolbar {
+      padding: 10px 14px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .notes-search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .notes-search-input:focus { border-color: var(--accent); }
+    .notes-cat-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .notes-cat-row::-webkit-scrollbar { display: none; }
+    .notes-cat-pill {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .notes-cat-pill.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .notes-drawer-body {
+      padding: 10px 14px 20px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      user-select: text;
+    }
+    .note-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 9px 11px;
-      scroll-snap-align: start;
+      border-radius: 14px;
+      padding: 12px 14px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       transition: border-color 0.15s;
     }
-    .tl-card:hover, .tl-card.active { border-color: var(--accent); }
-    .tl-card-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    .note-card:hover { border-color: var(--accent); }
+    .note-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .tl-year {
-      font-size: 11px; font-weight: 700; color: var(--accent);
-      background: var(--accent-soft); padding: 1px 6px; border-radius: 6px;
+    .note-card-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.3;
     }
-    .tl-card-title { font-weight: 700; font-size: 12.5px; color: var(--text); }
-    .tl-card-desc {
-      font-size: 11.5px; color: var(--text-muted);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    .note-card-cat {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .note-card-snippet {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
       overflow: hidden;
+      white-space: pre-wrap;
     }
-    .tl-card-meta { font-size: 10.5px; color: var(--text-muted); margin-top: auto; }
-    .tl-scrubber-row {
-      display: flex; align-items: center; gap: 10px; margin-top: 6px;
-      font-size: 11.5px; color: var(--text-muted);
+    .note-reader-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin: 0;
+      color: var(--text);
     }
-    .tl-scrubber-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .note-reader-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .note-reader-content {
+      font-size: 15.5px;
+      line-height: 1.78;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      padding: 4px 2px 24px;
+    }
+    .note-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      font-size: 13.5px;
+    }
 
     /* Inspector Drawer (Side on Desktop, Sheet on Mobile) */
     .inspector {
@@ -760,27 +894,38 @@
     <button class="fab-mini" id="btnFitMap" title="Căn giữa bản đồ">⌖</button>
   </div>
 
-  <!-- Bottom Timeline Dock -->
-  <section class="timeline-dock" id="timelineDock">
-    <div class="timeline-header" id="timelineToggle">
-      <div class="tl-title-group">
-        <span class="tl-badge" id="tlEraBadge">Thời gian</span>
-        <span class="tl-current" id="tlCurrentText">Bấm để mở dòng thời gian</span>
+  <!-- Bottom Notes Dock -->
+  <section class="notes-dock" id="notesDock">
+    <div class="notes-bar" id="notesBarToggle">
+      <div class="notes-bar-left">
+        <span class="notes-badge" id="notesCountBadge">Sổ tay · 0</span>
+        <span class="notes-bar-preview" id="notesBarPreview">Ghi chú vũ khí, cấp bậc, thiết lập…</span>
       </div>
       <div style="display:flex;align-items:center;gap:6px;">
-        <button class="icon-btn" id="btnAddEvent" type="button" style="height:28px;min-width:28px;font-size:11.5px;">+ Sự kiện</button>
-        <span id="tlChevron" style="color:var(--text-muted);font-size:12px;">▲</span>
+        <button class="icon-btn btn-primary" id="btnAddNoteQuick" type="button" style="height:30px;min-width:30px;font-size:12px;padding:0 10px;">+ Ghi chú</button>
+        <span style="color:var(--text-muted);font-size:12px;">▲</span>
       </div>
-    </div>
-    <div class="timeline-body">
-      <div class="tl-scrubber-row">
-        <span>Niên đại:</span>
-        <input type="text" id="worldEraInput" placeholder="VD: Lâm Ma Lịch" style="width:130px;padding:3px 7px;border-radius:7px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:11.5px;">
-        <span id="tlCountLabel" style="margin-left:auto;white-space:nowrap;">0 mốc</span>
-      </div>
-      <div class="tl-scroll" id="timelineList"></div>
     </div>
   </section>
+
+  <!-- Notes Reader / Editor Drawer -->
+  <aside class="notes-drawer" id="notesDrawer">
+    <div class="notes-drawer-header">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button class="icon-btn" id="btnNotesBack" type="button" style="display:none;" title="Quay lại danh sách">←</button>
+        <h3 id="notesDrawerTitle">Sổ tay ghi chú</h3>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button class="icon-btn btn-primary" id="btnNotesNew" type="button" style="height:30px;font-size:12px;padding:0 10px;">+ Mới</button>
+        <button class="icon-btn" id="btnCloseNotes" type="button" title="Đóng">✕</button>
+      </div>
+    </div>
+    <div class="notes-toolbar" id="notesToolbar">
+      <input type="text" class="notes-search-input" id="notesSearchInput" placeholder="Tìm ghi chú…">
+      <div class="notes-cat-row" id="notesCatRow"></div>
+    </div>
+    <div class="notes-drawer-body" id="notesDrawerBody"></div>
+  </aside>
 
   <!-- Node Inspector -->
   <aside class="inspector" id="inspector">
@@ -944,28 +1089,7 @@
             { id: 'ed_2', from: 'sect_matong', to: 'sect_thanhvan', type: 'enemy', label: 'Chính – Ma' },
             { id: 'ed_3', from: 'place_vanmong', to: 'city_lacvan', type: 'route', label: 'Đường Hồi III' }
           ],
-          events: [
-            {
-              id: 'ev_1', year: 'Hồi I · Phần 1–8', title: 'Sinh tồn ở Đại Lâm',
-              nodeId: 'reg_w', desc: 'Khởi đầu tại rừng nguyên sinh Đại Lâm phía Tây, gặp đại nữ nhân ẩn mình.'
-            },
-            {
-              id: 'ev_2', year: 'Hồi II · Phần 9–18', title: 'Về Thanh Khâu học Tàng Hồ Quyết',
-              nodeId: 'place_vanmong', desc: 'Sâu trong Vân Mộng Sương Cốc thuộc Đại Lục Tây.'
-            },
-            {
-              id: 'ev_3', year: 'Hồi III · Phần 19–26', title: 'Vạn dặm tới Trấn Lạc Vân',
-              nodeId: 'city_lacvan', desc: 'Hành trình từ phía Tây sang Chính đạo phương Nam.'
-            },
-            {
-              id: 'ev_4', year: 'Định kỳ · 3 năm/lần', title: 'Đại Hội Tỉ Thí Chính Đạo',
-              nodeId: 'reg_s', desc: 'Phân phát tài nguyên vành đai rìa quanh Thành Vạn Bảo.'
-            },
-            {
-              id: 'ev_5', year: 'Định kỳ · 10 năm/lần', title: 'Đấu Giá Thành Vạn Bảo',
-              nodeId: 'city_vanbao', desc: 'Phiên đấu giá trung lập lớn nhất toàn giới.'
-            }
-          ]
+          notesList: []
         };
       }
 
@@ -983,7 +1107,7 @@
             { id: uid('reg'), parentId: null, type: 'region', dir: 'W', name: 'Đại Lục Tây', color: '#7eb88c', icon: '🌲', x: 650, y: 1200, leaders: '', notes: '' }
           ],
           edges: [],
-          events: []
+          notesList: []
         };
       }
 
@@ -994,7 +1118,10 @@
         selectedNodeId: null,
         linkingFromId: null,
         activeDirFilter: 'ALL',
-        activeEventId: null
+        notesMode: 'list',
+        activeNoteId: null,
+        notesSearch: '',
+        notesCategory: 'ALL'
       };
 
       // Viewport camera
@@ -1052,7 +1179,9 @@
       }
 
       function getWorld() {
-        return state.worlds.find(w => w.id === state.activeWorldId) || state.worlds[0];
+        const w = state.worlds.find(x => x.id === state.activeWorldId) || state.worlds[0];
+        if (w && !Array.isArray(w.notesList)) w.notesList = [];
+        return w;
       }
 
       function showToast(msg) {
@@ -1226,36 +1355,179 @@
         nodesLayer.innerHTML = html;
       }
 
-      function renderTimeline(w) {
-        document.getElementById('tlEraBadge').textContent = w.era || 'Niên đại';
-        document.getElementById('worldEraInput').value = w.era || '';
-        const list = document.getElementById('timelineList');
-        const events = w.events || [];
-        document.getElementById('tlCountLabel').textContent = events.length + ' mốc';
-        const curEv = events.find(e => e.id === state.activeEventId) || events[0];
-        document.getElementById('tlCurrentText').textContent = curEv
-          ? `${curEv.year} — ${curEv.title}`
-          : 'Chưa có sự kiện (bấm + Sự kiện)';
+      function renderNotesBar(w) {
+        const notes = w.notesList || [];
+        document.getElementById('notesCountBadge').textContent = `Sổ tay · ${notes.length}`;
+        const prev = document.getElementById('notesBarPreview');
+        if (notes.length) {
+          prev.textContent = notes[0].title + (notes[0].category ? ` · ${notes[0].category}` : '');
+        } else {
+          prev.textContent = 'Chưa có ghi chú — bấm để mở';
+        }
+      }
 
-        if (!events.length) {
-          list.innerHTML = `<div class="muted-small" style="padding:10px 4px;">Chưa có mốc thời gian nào. Bấm <b>+ Sự kiện</b> để thêm diễn biến truyện.</div>`;
+      function openNotesDrawer(mode, noteId) {
+        if (mode) state.notesMode = mode;
+        if (noteId !== undefined) state.activeNoteId = noteId;
+        document.getElementById('notesDrawer').classList.add('open');
+        renderNotesDrawer();
+      }
+
+      function closeNotesDrawer() {
+        document.getElementById('notesDrawer').classList.remove('open');
+      }
+
+      function renderNotesDrawer() {
+        const w = getWorld();
+        const notes = w.notesList || [];
+        const titleEl = document.getElementById('notesDrawerTitle');
+        const backBtn = document.getElementById('btnNotesBack');
+        const newBtn = document.getElementById('btnNotesNew');
+        const toolbar = document.getElementById('notesToolbar');
+        const body = document.getElementById('notesDrawerBody');
+
+        if (state.notesMode === 'read') {
+          const note = notes.find(n => n.id === state.activeNoteId);
+          if (!note) { state.notesMode = 'list'; return renderNotesDrawer(); }
+          titleEl.textContent = 'Đọc ghi chú';
+          backBtn.style.display = 'inline-flex';
+          newBtn.style.display = 'none';
+          toolbar.style.display = 'none';
+          body.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+              <h2 class="note-reader-title">${esc(note.title)}</h2>
+            </div>
+            <div class="note-reader-meta">
+              ${note.category ? `<span class="note-card-cat">${esc(note.category)}</span>` : ''}
+              <button type="button" class="icon-btn btn-primary" id="btnSwitchEditNote" style="height:30px;padding:0 12px;">Sửa</button>
+              <button type="button" class="icon-btn btn-danger" id="btnDelNoteFromRead" style="height:30px;padding:0 10px;">Xóa</button>
+            </div>
+            <div class="note-reader-content">${esc(note.content || 'Chưa có nội dung.')}</div>
+          `;
+          document.getElementById('btnSwitchEditNote').addEventListener('click', () => {
+            state.notesMode = 'edit';
+            renderNotesDrawer();
+          });
+          document.getElementById('btnDelNoteFromRead').addEventListener('click', () => {
+            openConfirmModal('Xóa ghi chú?', `Xóa "${note.title}" khỏi sổ tay?`, () => {
+              w.notesList = w.notesList.filter(x => x.id !== note.id);
+              state.activeNoteId = null;
+              state.notesMode = 'list';
+              saveState(); renderNotesBar(w); renderNotesDrawer();
+              showToast('Đã xóa ghi chú');
+            });
+          });
           return;
         }
-        const byId = Object.fromEntries(w.nodes.map(n => [n.id, n]));
-        list.innerHTML = events.map(ev => {
-          const target = ev.nodeId ? byId[ev.nodeId] : null;
-          return `
-            <div class="tl-card ${state.activeEventId === ev.id ? 'active' : ''}" data-event-id="${esc(ev.id)}">
-              <div class="tl-card-top">
-                <span class="tl-year">${esc(ev.year)}</span>
-                <button type="button" class="icon-btn" data-edit-event="${esc(ev.id)}" style="height:22px;min-width:22px;font-size:10px;padding:0 5px;">Sửa</button>
-              </div>
-              <div class="tl-card-title">${esc(ev.title)}</div>
-              <div class="tl-card-desc">${esc(ev.desc || '')}</div>
-              ${target ? `<div class="tl-card-meta">📍 ${esc(target.name)}</div>` : ''}
+
+        if (state.notesMode === 'edit') {
+          const note = state.activeNoteId ? notes.find(n => n.id === state.activeNoteId) : null;
+          titleEl.textContent = note ? 'Sửa ghi chú' : 'Ghi chú mới';
+          backBtn.style.display = 'inline-flex';
+          newBtn.style.display = 'none';
+          toolbar.style.display = 'none';
+          const cats = Array.from(new Set(notes.map(n => (n.category || '').trim()).filter(Boolean)));
+          body.innerHTML = `
+            <div class="field">
+              <label>Tiêu đề</label>
+              <input type="text" id="noteTitleInp" value="${esc(note ? note.title : '')}" placeholder="Nhập tiêu đề ghi chú…">
+            </div>
+            <div class="field">
+              <label>Nhóm / Thẻ (không bắt buộc)</label>
+              <input type="text" id="noteCatInp" list="noteCatDatalist" value="${esc(note ? (note.category || '') : '')}" placeholder="VD: tự đặt tên nhóm">
+              <datalist id="noteCatDatalist">
+                ${cats.map(c => `<option value="${esc(c)}"></option>`).join('')}
+              </datalist>
+            </div>
+            <div class="field" style="flex:1;display:flex;flex-direction:column;">
+              <label>Nội dung</label>
+              <textarea id="noteContentInp" style="flex:1;min-height:240px;font-size:15px;line-height:1.7;" placeholder="Viết nội dung thoải mái, xuống dòng tùy ý…">${esc(note ? (note.content || '') : '')}</textarea>
+            </div>
+            <div style="display:flex;gap:8px;padding-top:4px;">
+              <button type="button" class="icon-btn btn-primary" id="btnSaveNoteItem" style="flex:1;height:40px;font-size:13.5px;">Lưu ghi chú</button>
+              <button type="button" class="icon-btn" id="btnCancelNoteEdit" style="height:40px;">Hủy</button>
             </div>
           `;
-        }).join('');
+          setTimeout(() => {
+            const target = note ? document.getElementById('noteContentInp') : document.getElementById('noteTitleInp');
+            if (target) target.focus();
+          }, 40);
+          document.getElementById('btnCancelNoteEdit').addEventListener('click', () => {
+            state.notesMode = note ? 'read' : 'list';
+            renderNotesDrawer();
+          });
+          document.getElementById('btnSaveNoteItem').addEventListener('click', () => {
+            const title = document.getElementById('noteTitleInp').value.trim();
+            if (!title) { showToast('Hãy nhập tiêu đề ghi chú'); return; }
+            const category = document.getElementById('noteCatInp').value.trim();
+            const content = document.getElementById('noteContentInp').value;
+            if (note) {
+              note.title = title;
+              note.category = category;
+              note.content = content;
+              note.updatedAt = Date.now();
+              state.activeNoteId = note.id;
+            } else {
+              const nn = { id: uid('note'), title, category, content, updatedAt: Date.now() };
+              w.notesList.unshift(nn);
+              state.activeNoteId = nn.id;
+            }
+            state.notesMode = 'read';
+            saveState();
+            renderNotesBar(w);
+            renderNotesDrawer();
+            showToast('Đã lưu ghi chú');
+          });
+          return;
+        }
+
+        // List mode
+        titleEl.textContent = `Sổ tay ghi chú (${notes.length})`;
+        backBtn.style.display = 'none';
+        newBtn.style.display = 'inline-flex';
+        toolbar.style.display = 'flex';
+        const searchInp = document.getElementById('notesSearchInput');
+        if (searchInp.value !== state.notesSearch) searchInp.value = state.notesSearch;
+
+        const cats = Array.from(new Set(notes.map(n => (n.category || '').trim()).filter(Boolean)));
+        if (state.notesCategory !== 'ALL' && !cats.includes(state.notesCategory)) {
+          state.notesCategory = 'ALL';
+        }
+        const catRow = document.getElementById('notesCatRow');
+        catRow.innerHTML = cats.length ? (
+          `<button type="button" class="notes-cat-pill ${state.notesCategory === 'ALL' ? 'active' : ''}" data-ncat="ALL">Tất cả</button>` +
+          cats.map(c => `<button type="button" class="notes-cat-pill ${state.notesCategory === c ? 'active' : ''}" data-ncat="${esc(c)}">${esc(c)}</button>`).join('')
+        ) : '';
+
+        const q = state.notesSearch.trim().toLowerCase();
+        const filtered = notes.filter(n => {
+          const matchCat = state.notesCategory === 'ALL' || (n.category || '').trim() === state.notesCategory;
+          const matchQ = !q || (n.title + ' ' + (n.category || '') + ' ' + (n.content || '')).toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+        if (!notes.length) {
+          body.innerHTML = `
+            <div class="note-empty">
+              Chưa có ghi chú nào.<br>
+              Bấm nút <b>+ Mới</b> để tự ghi lại bất cứ thứ gì bạn cần tra cứu khi viết truyện.
+            </div>
+          `;
+          return;
+        }
+        if (!filtered.length) {
+          body.innerHTML = `<div class="note-empty">Không tìm thấy ghi chú phù hợp.</div>`;
+          return;
+        }
+        body.innerHTML = filtered.map(n => `
+          <div class="note-card" data-open-note="${esc(n.id)}">
+            <div class="note-card-top">
+              <div class="note-card-title">${esc(n.title)}</div>
+              ${n.category ? `<span class="note-card-cat">${esc(n.category)}</span>` : ''}
+            </div>
+            ${n.content ? `<div class="note-card-snippet">${esc(n.content)}</div>` : ''}
+          </div>
+        `).join('');
       }
 
       function renderAll() {
@@ -1264,7 +1536,7 @@
         renderCompassBar();
         renderEdgesSVG(w);
         renderNodes(w);
-        renderTimeline(w);
+        renderNotesBar(w);
         if (state.selectedNodeId) renderInspector(state.selectedNodeId);
         applyTransform();
       }
@@ -1582,63 +1854,6 @@
         });
       }
 
-      function openEventModal(eventId) {
-        const w = getWorld();
-        const ev = eventId ? w.events.find(e => e.id === eventId) : null;
-        const nodeOpts = `<option value="">— Không gắn vị trí —</option>` +
-          w.nodes.map(n => `<option value="${esc(n.id)}" ${ev && ev.nodeId === n.id ? 'selected' : ''}>${esc(n.name)}</option>`).join('');
-        openModal(
-          ev ? 'Sửa mốc thời gian' : 'Thêm sự kiện / mốc thời gian',
-          `
-            <div class="field">
-              <label>Mốc thời gian / Năm / Hồi</label>
-              <input type="text" id="evYear" value="${esc(ev ? ev.year : '')}" placeholder="VD: Năm 102, Hồi IV, 3 năm/lần...">
-            </div>
-            <div class="field">
-              <label>Tiêu đề sự kiện</label>
-              <input type="text" id="evTitle" value="${esc(ev ? ev.title : '')}" placeholder="VD: Đại chiến Đông – Tây">
-            </div>
-            <div class="field">
-              <label>Gắn với đại lục / tông môn</label>
-              <select id="evNode">${nodeOpts}</select>
-            </div>
-            <div class="field">
-              <label>Mô tả</label>
-              <textarea id="evDesc" placeholder="Chi tiết sự kiện...">${esc(ev ? ev.desc : '')}</textarea>
-            </div>
-          `,
-          `${ev ? `<button type="button" class="icon-btn btn-danger" id="mDelEv" style="margin-right:auto;">Xóa</button>` : ''}
-           <button type="button" class="icon-btn" id="mCancel">Hủy</button>
-           <button type="button" class="icon-btn btn-primary" id="mSaveEv">Lưu</button>`
-        );
-        document.getElementById('mCancel').addEventListener('click', closeModal);
-        if (ev) {
-          document.getElementById('mDelEv').addEventListener('click', () => {
-            w.events = w.events.filter(x => x.id !== ev.id);
-            saveState(); closeModal(); renderTimeline(w);
-            showToast('Đã xóa sự kiện');
-          });
-        }
-        document.getElementById('mSaveEv').addEventListener('click', () => {
-          const year = document.getElementById('evYear').value.trim();
-          const title = document.getElementById('evTitle').value.trim();
-          if (!year || !title) { showToast('Cần nhập mốc thời gian và tiêu đề'); return; }
-          const nodeId = document.getElementById('evNode').value || null;
-          const desc = document.getElementById('evDesc').value.trim();
-          if (ev) {
-            ev.year = year; ev.title = title; ev.nodeId = nodeId; ev.desc = desc;
-          } else {
-            const newEv = { id: uid('ev'), year, title, nodeId, desc };
-            w.events.push(newEv);
-            state.activeEventId = newEv.id;
-          }
-          document.body.classList.add('timeline-open');
-          document.getElementById('tlChevron').textContent = '▼';
-          saveState(); closeModal(); renderTimeline(w);
-          showToast('Đã lưu mốc thời gian');
-        });
-      }
-
       function openWorldMenu() {
         const w = getWorld();
         const cl = w.compassLabels || { N: 'BẮC', E: 'ĐÔNG', S: 'NAM', W: 'TÂY', C: 'TRUNG TÂM' };
@@ -1798,12 +2013,13 @@
           });
         }
 
-        if ((w.events || []).length) {
+        if ((w.notesList || []).length) {
           lines.push('');
-          lines.push('## Dòng thời gian & sự kiện');
-          w.events.forEach(ev => {
-            const target = ev.nodeId && byId[ev.nodeId] ? ` (tại ${byId[ev.nodeId].name})` : '';
-            lines.push(`- **${ev.year} — ${ev.title}**${target}${ev.desc ? ': ' + ev.desc : ''}`);
+          lines.push('## Sổ tay ghi chú & thiết lập');
+          w.notesList.forEach(n => {
+            lines.push(`### ${n.title}${n.category ? ' [' + n.category + ']' : ''}`);
+            if (n.content) lines.push(n.content.trim());
+            lines.push('');
           });
         }
         return lines.join('\n');
@@ -1841,7 +2057,7 @@
           `
             <div class="section-divider" style="border-top:none;padding-top:0;"><span>Gửi cho Gemini / AI đọc cốt truyện</span></div>
             <p class="muted-small" style="margin:0;line-height:1.5;">
-              Tự gom toàn bộ bản đồ (không lẫn tọa độ) thành bản tóm tắt rõ ràng để AI hiểu ngay các đại lục, tông môn, nhánh phái, quan hệ và dòng thời gian.
+              Tự gom toàn bộ bản đồ (không lẫn tọa độ) thành bản tóm tắt rõ ràng để AI hiểu ngay các đại lục, tông môn, nhánh phái, quan hệ và toàn bộ ghi chú sổ tay.
             </p>
             <div class="row-2">
               <button type="button" class="icon-btn btn-primary" id="btnCopyAiMd">Copy tóm tắt AI</button>
@@ -2093,37 +2309,41 @@
         }
       });
 
-      // Timeline interactions
-      document.getElementById('timelineToggle').addEventListener('click', (e) => {
-        if (e.target.closest('#btnAddEvent')) return;
-        document.body.classList.toggle('timeline-open');
-        document.getElementById('tlChevron').textContent =
-          document.body.classList.contains('timeline-open') ? '▼' : '▲';
+      // Notes interactions
+      document.getElementById('notesBarToggle').addEventListener('click', (e) => {
+        if (e.target.closest('#btnAddNoteQuick')) return;
+        openNotesDrawer('list', null);
       });
-      document.getElementById('btnAddEvent').addEventListener('click', (e) => {
+      document.getElementById('btnAddNoteQuick').addEventListener('click', (e) => {
         e.stopPropagation();
-        openEventModal(null);
+        openNotesDrawer('edit', null);
       });
-      document.getElementById('worldEraInput').addEventListener('change', (e) => {
-        const w = getWorld();
-        w.era = e.target.value.trim() || 'Niên đại';
-        document.getElementById('tlEraBadge').textContent = w.era;
-        saveState();
+      document.getElementById('btnNotesNew').addEventListener('click', () => {
+        state.activeNoteId = null;
+        state.notesMode = 'edit';
+        renderNotesDrawer();
       });
-      document.getElementById('timelineList').addEventListener('click', (e) => {
-        const editBtn = e.target.closest('[data-edit-event]');
-        if (editBtn) {
-          e.stopPropagation();
-          openEventModal(editBtn.dataset.editEvent);
-          return;
-        }
-        const card = e.target.closest('[data-event-id]');
+      document.getElementById('btnCloseNotes').addEventListener('click', closeNotesDrawer);
+      document.getElementById('btnNotesBack').addEventListener('click', () => {
+        state.notesMode = 'list';
+        renderNotesDrawer();
+      });
+      document.getElementById('notesSearchInput').addEventListener('input', (e) => {
+        state.notesSearch = e.target.value;
+        renderNotesDrawer();
+      });
+      document.getElementById('notesCatRow').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-ncat]');
+        if (!pill) return;
+        state.notesCategory = pill.dataset.ncat;
+        renderNotesDrawer();
+      });
+      document.getElementById('notesDrawerBody').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-open-note]');
         if (!card) return;
-        const ev = getWorld().events.find(x => x.id === card.dataset.eventId);
-        if (!ev) return;
-        state.activeEventId = ev.id;
-        renderTimeline(getWorld());
-        if (ev.nodeId) selectAndCenter(ev.nodeId);
+        state.activeNoteId = card.dataset.openNote;
+        state.notesMode = 'read';
+        renderNotesDrawer();
       });
 
       // Top bar & controls
